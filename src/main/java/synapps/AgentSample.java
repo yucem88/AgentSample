@@ -7,13 +7,15 @@ import de.ser.doxis4.agentserver.UnifiedAgent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.List;
+
 public class AgentSample extends UnifiedAgent {
 
     private final Logger log = LogManager.getLogger(this.getClass().getName());
 
     @Override
     protected Object execute() {
-        log.info("Initiated " + this.getClass().getName());
+        log.info("Initiated {}", this.getClass().getName());
         //start as false, once the objective of the agent is met, change status=true
         boolean status=false;
 
@@ -38,15 +40,26 @@ public class AgentSample extends UnifiedAgent {
             }
             if(doc == null) return resultError("Couldn't find Main Document");
 
-            log.debug("Applying metadata change");
-            doc.setDescriptorValue("METADATA","test");
-            log.debug("metadata changed");
-            log.debug("committing");
-            doc.commit();
-            log.debug("committed");
+            ExampleFunctions helpers = new ExampleFunctions(getSes());
 
-            // there should be some more meaningful validation check for agent result
-            status=true;
+
+            log.debug("Applying metadata change");
+            status=helpers.changeDescriptorValue(doc,"METADATA","test");
+            log.debug("metadata changed");
+
+            log.debug("run a search");
+            List<IDocument> documentList=helpers.executeQuery("SupplierDocs", IDocument.class,"ObjectName","*",100);
+            if (documentList.isEmpty()) {
+                status = false;
+            }
+            else {
+                for (IDocument tempDoc : documentList){
+                    log.info("Document found. ObjectName: {}",tempDoc.getDescriptorValue("ObjectName"));
+                }
+                status=true;
+            }
+            log.debug("search documents completed");
+
             log.info("Agent completed successfully");
             if (status)
                 return resultSuccess("agent completed successfully");
